@@ -1,0 +1,25 @@
+version: 1
+applications:
+  - appRoot: apps/frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - corepack enable
+            - pnpm install --frozen-lockfile
+        build:
+          commands:
+            - echo "VITE_API_URL=${VITE_API_URL:-MISSING}"
+            - env | grep -e '^VITE_' > .env.production || true
+            - pnpm --filter @mock-exam/shared-types build
+            - pnpm --filter @mock-exam/validations build
+            - pnpm build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*
+          - node_modules/**/*
+
