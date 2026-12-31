@@ -3,15 +3,26 @@ import { col, fn, where } from 'sequelize';
 import { Permission, Role, RolePermission, User, sequelize } from './sequelize.js';
 
 const ROOT_ROLE_NAME = 'ROOT';
-const ROOT_EMAIL = 'superadmin@yopmail.com';
 const ROOT_FIRST_NAME = 'Super';
 const ROOT_LAST_NAME = 'Admin';
-const ROOT_PASSWORD = 'superadmin@123';
 const SALT_ROUNDS = 10;
 
 async function seedRootAdmin(): Promise<void> {
   if (!sequelize) {
     console.error('DATABASE_URL is not set. Configure apps/backend/.env before seeding.');
+    process.exit(1);
+  }
+
+  const rootEmail = process.env.ROOT_ADMIN_EMAIL?.trim();
+  const rootPassword = process.env.ROOT_ADMIN_PASSWORD;
+
+  if (!rootEmail || !rootPassword) {
+    const missing: string[] = [];
+    if (!rootEmail) missing.push('ROOT_ADMIN_EMAIL');
+    if (!rootPassword) missing.push('ROOT_ADMIN_PASSWORD');
+    console.error(
+      `Missing required environment variable(s): ${missing.join(', ')}. Configure them in apps/backend/.env before seeding.`
+    );
     process.exit(1);
   }
 
@@ -38,7 +49,7 @@ async function seedRootAdmin(): Promise<void> {
     }
 
     // Ensure root admin user exists
-    const normalizedEmail = ROOT_EMAIL.toLowerCase();
+    const normalizedEmail = rootEmail.toLowerCase();
     const existingUser = await User.findOne({
       where: where(fn('LOWER', col('email')), normalizedEmail),
       paranoid: false,
@@ -55,9 +66,9 @@ async function seedRootAdmin(): Promise<void> {
         isActive: true,
         isEmailVerified: true,
       });
-      console.log(`Root admin already existed and was ensured: ${ROOT_EMAIL}`);
+      console.log(`Root admin already existed and was ensured: ${normalizedEmail}`);
     } else {
-      const passwordHash = await bcrypt.hash(ROOT_PASSWORD, SALT_ROUNDS);
+      const passwordHash = await bcrypt.hash(rootPassword, SALT_ROUNDS);
       await User.create({
         firstName: ROOT_FIRST_NAME,
         lastName: ROOT_LAST_NAME,
@@ -68,7 +79,7 @@ async function seedRootAdmin(): Promise<void> {
         isActive: true,
         isEmailVerified: true,
       });
-      console.log(`Root admin created: ${ROOT_EMAIL}`);
+      console.log(`Root admin created: ${normalizedEmail}`);
     }
   } finally {
     await sequelize.close();
