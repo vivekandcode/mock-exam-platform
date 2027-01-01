@@ -1,3 +1,4 @@
 {
+  "name": "mock-exam-platform",
   "spa_fallback": "/index.html"
 }
