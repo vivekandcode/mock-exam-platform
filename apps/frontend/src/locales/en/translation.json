@@ -87,7 +87,13 @@
     "resetPasswordAction": "Reset Password",
     "passwordResetSuccessTitle": "Password Updated",
     "passwordResetSuccessSubtitle": "Your password has been reset successfully. You can now sign in with your new password.",
-    "backToLogin": "Back to Login"
+    "backToLogin": "Back to Login",
+    "verifyEmailTitle": "Verify Your Email",
+    "verifyEmailSubtitle": "Enter the 6-digit verification code sent to {{email}}.",
+    "verifyEmailSubtitleNoEmail": "Enter your email and the 6-digit verification code we sent to your inbox.",
+    "verifyEmailAction": "Verify Email & Sign In",
+    "verificationOtpSent": "A 6-digit verification code has been sent to your email.",
+    "emailRequired": "Please enter your email address."
   },
   "dashboard": {
     "heroTitle": "Mock Exam Platform",

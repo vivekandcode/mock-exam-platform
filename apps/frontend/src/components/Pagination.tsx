@@ -9,6 +9,7 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
   onLimitChange?: (limit: number) => void;
   limitOptions?: number[];
+  showBorderTop?: boolean;
 }
 
 const DEFAULT_LIMIT_OPTIONS = [10, 20, 50];
@@ -18,6 +19,7 @@ export const Pagination = memo(function Pagination({
   onPageChange,
   onLimitChange,
   limitOptions = DEFAULT_LIMIT_OPTIONS,
+  showBorderTop = true,
 }: PaginationProps) {
   const { t } = useTranslation();
   const { page, limit, total, totalPages } = pagination;
@@ -28,7 +30,11 @@ export const Pagination = memo(function Pagination({
   const end = Math.min(total, page * limit);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-slate-600 ${
+        showBorderTop ? 'border-t border-slate-200' : ''
+      }`}
+    >
       <div className="flex items-center gap-3">
         <span>{t('pagination.showing', { start, end, total })}</span>
         {onLimitChange ? (

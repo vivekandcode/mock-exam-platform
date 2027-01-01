@@ -2,6 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 
 export interface AppError extends Error {
   statusCode?: number;
+  code?: string;
+  data?: unknown;
 }
 
 const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
@@ -28,9 +30,16 @@ export function errorHandler(
       ? GENERIC_ERROR_MESSAGE
       : err.message || GENERIC_ERROR_MESSAGE;
 
-  res.status(statusCode).json({
+  const payload: Record<string, unknown> = {
     status: 'error',
     message,
     timestamp: new Date().toISOString(),
-  });
+  };
+
+  if (!isDbError && statusCode < 500) {
+    if (err.code) payload.code = err.code;
+    if (err.data !== undefined) payload.data = err.data;
+  }
+
+  res.status(statusCode).json(payload);
 }

@@ -21,6 +21,10 @@ import {
   type FeedbackReportStatus,
 } from './feedbackReport.model.js';
 import { initPasswordResetOtpModel, PasswordResetOtp } from './passwordResetOtp.model.js';
+import {
+  initEmailVerificationOtpModel,
+  EmailVerificationOtp,
+} from './emailVerificationOtp.model.js';
 import { initPermissionModel, Permission } from './permission.model.js';
 import { initQuestionModel, Question, type DifficultyLevel } from './question.model.js';
 import { initQuestionOptionModel, QuestionOption } from './questionOption.model.js';
@@ -67,6 +71,9 @@ export function initModels(sequelize: Sequelize): void {
 
   // Password Reset OTPs
   initPasswordResetOtpModel(sequelize);
+
+  // Email Verification OTPs
+  initEmailVerificationOtpModel(sequelize);
 
   // Role <-> User (1:N)
   Role.hasMany(User, { foreignKey: 'role_id', as: 'users', onDelete: 'RESTRICT' });
@@ -210,6 +217,14 @@ export function initModels(sequelize: Sequelize): void {
   });
   PasswordResetOtp.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
+  // Email Verification OTPs
+  User.hasMany(EmailVerificationOtp, {
+    foreignKey: 'user_id',
+    as: 'emailVerificationOtps',
+    onDelete: 'CASCADE',
+  });
+  EmailVerificationOtp.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
   initialized = true;
 }
 
@@ -232,6 +247,7 @@ export {
   Notification,
   FeedbackReport,
   PasswordResetOtp,
+  EmailVerificationOtp,
 };
 export type {
   SupportedLanguage,

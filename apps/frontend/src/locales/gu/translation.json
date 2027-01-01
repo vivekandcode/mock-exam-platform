@@ -87,7 +87,13 @@
     "resetPasswordAction": "પાસવર્ડ રીસેટ કરો",
     "passwordResetSuccessTitle": "પાસવર્ડ અપડેટ થઈ ગયો",
     "passwordResetSuccessSubtitle": "તમારો પાસવર્ડ સફળતાપૂર્વક રીસેટ થઈ ગયો છે. હવે તમે નવા પાસવર્ડ સાથે સાઇન ઇન કરી શકો છો.",
-    "backToLogin": "લોગિન પર પાછા જાઓ"
+    "backToLogin": "લોગિન પર પાછા જાઓ",
+    "verifyEmailTitle": "તમારું ઈમેઈલ ચકાસો",
+    "verifyEmailSubtitle": "{{email}} પર મોકલેલ 6 અંકનો વેરિફિકેશન કોડ દાખલ કરો.",
+    "verifyEmailSubtitleNoEmail": "તમારું ઈમેઈલ અને ઈનબોક્સમાં મોકલેલ 6 અંકનો વેરિફિકેશન કોડ દાખલ કરો.",
+    "verifyEmailAction": "ઈમેઈલ ચકાસો અને સાઇન ઇન કરો",
+    "verificationOtpSent": "તમારા ઈમેઈલ પર 6 અંકનો વેરિફિકેશન કોડ મોકલવામાં આવ્યો છે.",
+    "emailRequired": "કૃપા કરીને તમારું ઈમેઈલ સરનામું દાખલ કરો."
   },
   "dashboard": {
     "heroTitle": "મોક એક્ઝામ પ્લેટફોર્મ",

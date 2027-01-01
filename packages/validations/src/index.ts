@@ -78,6 +78,23 @@ export const resetPasswordSchema = z
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+// Email Verification (OTP)
+export const verifyEmailOtpSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').max(255),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+});
+
+export type VerifyEmailOtpInput = z.infer<typeof verifyEmailOtpSchema>;
+
+export const resendEmailVerificationSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').max(255),
+});
+
+export type ResendEmailVerificationInput = z.infer<typeof resendEmailVerificationSchema>;
+
 // Roles & Permissions
 export const updateRolePermissionsSchema = z.object({
   permissionIds: z.array(z.string().uuid()),

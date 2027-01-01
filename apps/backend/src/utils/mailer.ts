@@ -73,3 +73,54 @@ export async function sendPasswordResetOtpEmail(
   }
 }
 
+export async function sendEmailVerificationOtpEmail(
+  to: string,
+  otp: string,
+  expiresMinutes = 10
+): Promise<void> {
+  if (!isSmtpConfigured()) {
+    console.log(
+      `[DEV MAILER] SMTP is not configured. Email verification OTP for ${to}: ${otp} (expires in ${expiresMinutes} minutes)`
+    );
+    return;
+  }
+
+  const from = env.SMTP_FROM || env.SMTP_USER;
+  const transporter = getTransporter();
+
+  const info = await transporter.sendMail({
+    from,
+    to,
+    subject: 'Verify Your Email — Mock Exam Platform',
+    text: [
+      'Welcome to Mock Exam Platform!',
+      '',
+      `Your 6-digit email verification code (OTP) is: ${otp}`,
+      '',
+      `This code will expire in ${expiresMinutes} minutes.`,
+      'If you did not create an account, you can safely ignore this email.',
+    ].join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+        <h2 style="margin: 0 0 12px; color: #111827; font-size: 20px;">Verify Your Email Address</h2>
+        <p style="margin: 0 0 16px; color: #4b5563; font-size: 14px; line-height: 1.5;">
+          Use the following 6-digit verification code (OTP) to verify your Mock Exam Platform account:
+        </p>
+        <div style="margin: 20px 0; padding: 16px; background: #f3f4f6; border-radius: 8px; text-align: center; letter-spacing: 8px; font-size: 28px; font-weight: 700; color: #111827;">
+          ${otp}
+        </div>
+        <p style="margin: 0 0 8px; color: #6b7280; font-size: 13px;">
+          This code expires in <strong>${expiresMinutes} minutes</strong>.
+        </p>
+        <p style="margin: 0; color: #6b7280; font-size: 13px;">
+          If you did not create an account, you can safely ignore this email.
+        </p>
+      </div>
+    `,
+  });
+
+  if (!info.accepted || info.accepted.length === 0) {
+    throw new Error(`SMTP server did not accept recipient: ${to}`);
+  }
+}
+

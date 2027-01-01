@@ -3,18 +3,46 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
+  ResendEmailVerificationInput,
   ResetPasswordInput,
+  VerifyEmailOtpInput,
   VerifyResetOtpInput,
 } from '@mock-exam/validations';
+
+export interface RegisterVerificationResponse {
+  requiresEmailVerification: true;
+  email: string;
+}
 import { apiClient } from './api';
 
 export const authService = {
-  async register(input: RegisterInput): Promise<AuthResponse> {
-    const { data } = await apiClient.post<ApiResponse<AuthResponse>>('/auth/register', input);
+  async register(input: RegisterInput): Promise<RegisterVerificationResponse> {
+    const { data } = await apiClient.post<ApiResponse<RegisterVerificationResponse>>(
+      '/auth/register',
+      input
+    );
     if (!data.data) {
       throw new Error(data.message || 'Registration failed');
     }
     return data.data;
+  },
+
+  async verifyEmail(input: VerifyEmailOtpInput): Promise<AuthResponse> {
+    const { data } = await apiClient.post<ApiResponse<AuthResponse>>('/auth/verify-email', input);
+    if (!data.data) {
+      throw new Error(data.message || 'Email verification failed');
+    }
+    return data.data;
+  },
+
+  async resendVerificationOtp(
+    input: ResendEmailVerificationInput
+  ): Promise<{ message: string }> {
+    const { data } = await apiClient.post<ApiResponse<{ message: string }>>(
+      '/auth/resend-verification-otp',
+      input
+    );
+    return { message: data.message };
   },
 
   async login(input: LoginInput): Promise<AuthResponse> {

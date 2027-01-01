@@ -8,9 +8,9 @@ import {
   type ReactNode,
 } from 'react';
 import type { AuthResponse, AuthUser, UserRole } from '@mock-exam/shared-types';
-import type { LoginInput, RegisterInput } from '@mock-exam/validations';
+import type { LoginInput, RegisterInput, VerifyEmailOtpInput } from '@mock-exam/validations';
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../services/api';
-import { authService } from '../services/auth.service';
+import { authService, type RegisterVerificationResponse } from '../services/auth.service';
 import i18n from '../i18n';
 
 interface AuthContextValue {
@@ -18,7 +18,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
-  register: (input: RegisterInput) => Promise<AuthUser>;
+  register: (input: RegisterInput) => Promise<RegisterVerificationResponse>;
+  verifyEmail: (input: VerifyEmailOtpInput) => Promise<AuthUser>;
   logout: () => void;
   hasRole: (...roles: UserRole[]) => boolean;
   hasPermission: (permission: string) => boolean;
@@ -92,11 +93,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.user;
   }, []);
 
-  const register = useCallback(async (input: RegisterInput): Promise<AuthUser> => {
-    const preferredLanguage = i18n.resolvedLanguage === 'gu' ? 'gu' : 'en';
-    const data = await authService.register({ ...input, preferredLanguage });
+  const register = useCallback(
+    async (input: RegisterInput): Promise<RegisterVerificationResponse> => {
+      const preferredLanguage = i18n.resolvedLanguage === 'gu' ? 'gu' : 'en';
+      return authService.register({ ...input, preferredLanguage });
+    },
+    []
+  );
+
+  const verifyEmail = useCallback(async (input: VerifyEmailOtpInput): Promise<AuthUser> => {
+    const data = await authService.verifyEmail(input);
     saveTokens(data);
     setUser(data.user);
+    if (data.user.preferredLanguage && i18n.resolvedLanguage !== data.user.preferredLanguage) {
+      void i18n.changeLanguage(data.user.preferredLanguage);
+    }
     return data.user;
   }, []);
 
@@ -124,11 +135,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       register,
+      verifyEmail,
       logout,
       hasRole,
       hasPermission,
     }),
-    [user, isLoading, login, register, logout, hasRole, hasPermission]
+    [user, isLoading, login, register, verifyEmail, logout, hasRole, hasPermission]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -6,13 +6,25 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
+  ResendEmailVerificationInput,
   ResetPasswordInput,
+  VerifyEmailOtpInput,
   VerifyResetOtpInput,
 } from '@mock-exam/validations';
-import { PasswordResetOtp, Permission, Role, sequelize, User } from '../../database/sequelize.js';
+import {
+  EmailVerificationOtp,
+  PasswordResetOtp,
+  Permission,
+  Role,
+  sequelize,
+  User,
+} from '../../database/sequelize.js';
 import { mapUserToAuthUser } from '../../middlewares/auth.middleware.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../../utils/jwt.js';
-import { sendPasswordResetOtpEmail } from '../../utils/mailer.js';
+import {
+  sendEmailVerificationOtpEmail,
+  sendPasswordResetOtpEmail,
+} from '../../utils/mailer.js';
 
 const SALT_ROUNDS = 10;
 const OTP_EXPIRY_MINUTES = 10;
@@ -33,10 +45,18 @@ function isOtpHashMatch(otp: string, storedHash: string): boolean {
 
 class HttpError extends Error {
   public readonly statusCode: number;
+  public readonly code?: string;
+  public readonly data?: unknown;
 
-  constructor(statusCode: number, message: string) {
+  constructor(
+    statusCode: number,
+    message: string,
+    options?: { code?: string; data?: unknown }
+  ) {
     super(message);
     this.statusCode = statusCode;
+    this.code = options?.code;
+    this.data = options?.data;
   }
 }
 
@@ -56,7 +76,44 @@ const ROLE_PERMISSION_INCLUDE = [
 ];
 
 export class AuthService {
-  public async register(input: RegisterInput): Promise<AuthResponse> {
+  private async sendVerificationOtpForUser(user: User): Promise<void> {
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = hashOtp(otp);
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await EmailVerificationOtp.update(
+      { usedAt: new Date() },
+      {
+        where: {
+          userId: user.id,
+          usedAt: { [Op.is]: null },
+        },
+      }
+    );
+
+    const otpRecord = await EmailVerificationOtp.create({
+      userId: user.id,
+      otpHash,
+      attempts: 0,
+      expiresAt,
+    });
+
+    try {
+      await sendEmailVerificationOtpEmail(user.email, otp, OTP_EXPIRY_MINUTES);
+    } catch (error) {
+      console.error('Failed to send email verification OTP:', error);
+      otpRecord.usedAt = new Date();
+      await otpRecord.save();
+      throw new HttpError(
+        500,
+        'Something went wrong while sending the verification email. Please try again.'
+      );
+    }
+  }
+
+  public async register(
+    input: RegisterInput
+  ): Promise<{ requiresEmailVerification: true; email: string }> {
     const normalizedEmail = input.email.trim().toLowerCase();
 
     const existing = await User.findOne({
@@ -90,15 +147,14 @@ export class AuthService {
       passwordHash,
       roleId: userRole.id,
       preferredLanguage: input.preferredLanguage ?? 'en',
+      isEmailVerified: false,
     });
 
-    created.role = userRole;
-    const authUser = mapUserToAuthUser(created) as AuthUser;
+    await this.sendVerificationOtpForUser(created);
 
     return {
-      user: authUser,
-      accessToken: signAccessToken(authUser.id, authUser.role),
-      refreshToken: signRefreshToken(authUser.id, authUser.role),
+      requiresEmailVerification: true,
+      email: created.email,
     };
   }
 
@@ -123,6 +179,18 @@ export class AuthService {
       throw new HttpError(401, 'Invalid email or password');
     }
 
+    if (!user.isEmailVerified) {
+      await this.sendVerificationOtpForUser(user);
+      throw new HttpError(
+        403,
+        'Your email is not verified. A verification code has been sent to your email.',
+        {
+          code: 'EMAIL_NOT_VERIFIED',
+          data: { email: user.email },
+        }
+      );
+    }
+
     user.lastLoginAt = new Date();
     await user.save();
 
@@ -133,6 +201,88 @@ export class AuthService {
       accessToken: signAccessToken(authUser.id, authUser.role),
       refreshToken: signRefreshToken(authUser.id, authUser.role),
     };
+  }
+
+  public async verifyEmail(input: VerifyEmailOtpInput): Promise<AuthResponse> {
+    if (!sequelize) {
+      throw new HttpError(500, 'Database is not configured');
+    }
+
+    const normalizedEmail = input.email.trim().toLowerCase();
+
+    const verifiedUser = await sequelize.transaction(async (transaction) => {
+      const user = await User.findOne({
+        where: where(fn('LOWER', col('email')), normalizedEmail),
+        include: ROLE_PERMISSION_INCLUDE,
+        transaction,
+      });
+
+      if (!user || !user.isActive) {
+        throw new HttpError(400, 'Invalid or expired verification code');
+      }
+
+      const otpRecord = await EmailVerificationOtp.findOne({
+        where: {
+          userId: user.id,
+          usedAt: { [Op.is]: null },
+        },
+        order: [['createdAt', 'DESC']],
+        transaction,
+      });
+
+      if (!otpRecord || otpRecord.expiresAt.getTime() < Date.now()) {
+        throw new HttpError(400, 'Verification code has expired. Please request a new code.');
+      }
+
+      if (otpRecord.attempts >= MAX_OTP_ATTEMPTS) {
+        throw new HttpError(
+          429,
+          'Too many invalid attempts. Please request a new verification code.'
+        );
+      }
+
+      if (!isOtpHashMatch(input.otp, otpRecord.otpHash)) {
+        otpRecord.attempts += 1;
+        await otpRecord.save({ transaction });
+        throw new HttpError(400, 'Invalid verification code. Please check and try again.');
+      }
+
+      user.isEmailVerified = true;
+      user.lastLoginAt = new Date();
+      await user.save({ transaction });
+
+      otpRecord.usedAt = new Date();
+      await otpRecord.save({ transaction });
+
+      return user;
+    });
+
+    const authUser = mapUserToAuthUser(verifiedUser) as AuthUser;
+
+    return {
+      user: authUser,
+      accessToken: signAccessToken(authUser.id, authUser.role),
+      refreshToken: signRefreshToken(authUser.id, authUser.role),
+    };
+  }
+
+  public async resendVerificationOtp(
+    input: ResendEmailVerificationInput
+  ): Promise<{ message: string }> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const genericMessage =
+      'If an unverified account with that email exists, a new verification code has been sent.';
+
+    const user = await User.findOne({
+      where: where(fn('LOWER', col('email')), normalizedEmail),
+    });
+
+    if (!user || !user.isActive || user.isEmailVerified) {
+      return { message: genericMessage };
+    }
+
+    await this.sendVerificationOtpForUser(user);
+    return { message: genericMessage };
   }
 
   public async refresh(refreshToken: string): Promise<AuthResponse> {

@@ -35,8 +35,21 @@ export function LoginPage() {
       navigate(user.role === 'ADMIN' ? '/admin' : '/dashboard', { replace: true });
     } catch (error) {
       if (error instanceof AxiosError) {
-        const msg = (error.response?.data as { message?: string } | undefined)?.message;
-        setServerError(msg || t('errors.generic'));
+        const resData = error.response?.data as
+          | { message?: string; code?: string; data?: { email?: string } }
+          | undefined;
+        if (resData?.code === 'EMAIL_NOT_VERIFIED') {
+          const targetEmail = resData.data?.email ?? values.email;
+          navigate(`/verify-email?email=${encodeURIComponent(targetEmail)}`, {
+            replace: true,
+            state: {
+              email: targetEmail,
+              notice: resData.message || t('authentication.verificationOtpSent'),
+            },
+          });
+          return;
+        }
+        setServerError(resData?.message || t('errors.generic'));
       } else {
         setServerError(t('errors.generic'));
       }

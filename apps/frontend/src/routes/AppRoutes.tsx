@@ -20,6 +20,9 @@ const RegisterPage = lazy(() =>
 const ForgotPasswordPage = lazy(() =>
   import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
 );
+const VerifyEmailPage = lazy(() =>
+  import('../pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
 
 // Admin pages
 const AdminDashboardPage = lazy(() =>
@@ -94,6 +97,7 @@ export function AppRoutes() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Route>
         </Route>

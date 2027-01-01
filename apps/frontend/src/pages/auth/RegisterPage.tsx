@@ -35,8 +35,14 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
     try {
-      await registerUser(values);
-      navigate('/dashboard', { replace: true });
+      const result = await registerUser(values);
+      navigate(`/verify-email?email=${encodeURIComponent(result.email)}`, {
+        replace: true,
+        state: {
+          email: result.email,
+          notice: t('authentication.verificationOtpSent'),
+        },
+      });
     } catch (error) {
       if (error instanceof AxiosError) {
         const msg = (error.response?.data as { message?: string } | undefined)?.message;

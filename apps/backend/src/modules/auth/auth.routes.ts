@@ -6,6 +6,8 @@ const authRouter = Router();
 
 authRouter.post('/register', authController.register);
 authRouter.post('/login', authController.login);
+authRouter.post('/verify-email', authController.verifyEmail);
+authRouter.post('/resend-verification-otp', authController.resendVerificationOtp);
 authRouter.post('/refresh', authController.refresh);
 authRouter.post('/forgot-password', authController.forgotPassword);
 authRouter.post('/verify-reset-otp', authController.verifyResetOtp);

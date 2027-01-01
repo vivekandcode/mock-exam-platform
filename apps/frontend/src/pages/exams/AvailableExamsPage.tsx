@@ -88,7 +88,7 @@ export function AvailableExamsPage() {
           {t('exams.noExamsAvailable')}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {exams.map((exam) => {
             const tr =
               exam.translations.find((item) => item.languageCode === lang) ?? exam.translations[0];
@@ -159,10 +159,11 @@ export function AvailableExamsPage() {
         </div>
       )}
 
-      {examsPagination ? (
+      {examsPagination && examsPagination.total > examsPagination.limit ? (
         <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
           <Pagination
             pagination={examsPagination}
+            showBorderTop={false}
             onPageChange={setExamPage}
             onLimitChange={(nextLimit) => {
               setExamLimit(nextLimit);
