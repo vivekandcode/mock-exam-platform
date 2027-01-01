@@ -23,6 +23,7 @@ interface KeyboardLockNavigator extends Navigator {
  * - Detects tab switching / minimizing / fullscreen exit / losing focus and shows a warning modal.
  */
 export function ExamWindowLayout({ children }: ExamWindowLayoutProps) {
+  const [hasEnteredFullscreen, setHasEnteredFullscreen] = useState(false);
   const [showTabWarning, setShowTabWarning] = useState(false);
 
   const lockExamEnvironment = useCallback(async () => {
@@ -30,13 +31,17 @@ export function ExamWindowLayout({ children }: ExamWindowLayoutProps) {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();
       }
+      if (document.fullscreenElement) {
+        setHasEnteredFullscreen(true);
+        setShowTabWarning(false);
+      }
     } catch {
-      // Browser may require a user gesture before entering fullscreen
+      // Browser requires a user click inside this tab before entering fullscreen
     }
 
     try {
       const nav = navigator as KeyboardLockNavigator;
-      if (nav.keyboard?.lock) {
+      if (document.fullscreenElement && nav.keyboard?.lock) {
         await nav.keyboard.lock();
       }
     } catch {
@@ -71,7 +76,10 @@ export function ExamWindowLayout({ children }: ExamWindowLayoutProps) {
     };
 
     const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
+      if (document.fullscreenElement) {
+        setHasEnteredFullscreen(true);
+        setShowTabWarning(false);
+      } else {
         setShowTabWarning(true);
       }
     };
@@ -117,6 +125,33 @@ export function ExamWindowLayout({ children }: ExamWindowLayoutProps) {
   return (
     <div className="min-h-screen select-none bg-slate-50 text-slate-900 overflow-y-scroll">
       {children}
+
+      {!hasEnteredFullscreen && !showTabWarning ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="enter-fullscreen-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-xl border border-indigo-200 bg-white p-6 shadow-xl">
+            <h2
+              id="enter-fullscreen-title"
+              className="text-base font-semibold text-slate-900"
+            >
+              Enter Fullscreen Mode
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Click below to open the exam in fullscreen mode. Your browser requires a click inside
+              this tab to enable fullscreen lock.
+            </p>
+            <div className="mt-5 flex justify-end">
+              <Button type="button" variant="primary" onClick={handleReturnToExam}>
+                Enter Fullscreen
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showTabWarning ? (
         <div
